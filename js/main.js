@@ -1,9 +1,10 @@
 // App entry: screen routing, matchmaking flow, chat wiring.
 import { getPremade, randomCharacter, fromForm, renderCharacterCards } from './characters.js';
 import { startRadar, playPing } from './radar.js';
-import { createBot } from './bot.js';
+import { createBot, pickPersona } from './bot.js';
 import { renderPeerHeader, appendMessage, appendSystemCard, showTyping, clearChat, renderIcebreakers, setCardsBar, rollDice } from './chat.js';
 import { REPORT_NOTE } from './data/prompts.js';
+import { startOnlineCounter } from './online.js';
 
 const $ = (id) => document.getElementById(id);
 let me = null;
@@ -31,10 +32,7 @@ function startMatch(character) {
   $('radar-blips').innerHTML = '';
   playPing(520);
   stopRadar = startRadar($('radar-blips'), () => {
-    peer = randomCharacter();
-    peer.name = peer.name + ' (' + peer.flag + ')';
-    const pool = [...getPremade()];
-    peer = pool[Math.floor(Math.random() * pool.length)];
+    peer = pickPersona();
     $('radar-status').textContent = 'Eşleşme bulundu!';
     $('radar-sub').textContent = `${peer.name} ile bağlanılıyor`;
     playPing(990);
@@ -47,6 +45,7 @@ function openChat() {
   clearChat();
   renderPeerHeader(peer);
   bot = createBot(
+    peer,
     (text) => appendMessage(text, 'peer'),
     (on) => showTyping(on)
   );
@@ -76,6 +75,7 @@ function nextMatch() {
 }
 
 function init() {
+  startOnlineCounter();
   renderCharacterCards($('character-grid'), getPremade(), (c) => startMatch(c));
 
   $('btn-random').addEventListener('click', () => startMatch(randomCharacter()));
