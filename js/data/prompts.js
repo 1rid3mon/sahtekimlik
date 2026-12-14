@@ -1,11 +1,13 @@
-// Icebreaker role cards, question cards and bot reply pools.
-export const ICEBREAKERS = [
-  'Bu sabah ilk ne yaptın?',
-  'Hayatının en garip yolculuğu neydi?',
-  'Bir süper gücün olsa ne olurdu?',
-  'Son kez ne zaman yalan söyledin ve neden?',
-  'Sana en çok güvendiren şey ne?'
+// Icebreaker deck (4 categorized questions shown in the drawer), question cards, action dice and report note.
+// Each icebreaker has an id (topic key). Personas answer each topic in character (see personas.js traits).
+export const ICEBREAKER_DECK = [
+  { cat: 'Tanışma', items: [{ id: 'morning', text: 'Bu sabah ilk ne yaptın?' }] },
+  { cat: 'Eğlence', items: [{ id: 'superpower', text: 'Bir süper gücün olsa ne olurdu?' }] },
+  { cat: 'Rezil', items: [{ id: 'embarrassing', text: 'En son ne zaman rezil oldun?' }] },
+  { cat: 'Kaçış', items: [{ id: 'elsewhere', text: 'Burada olmasan nerede olurdun?' }] }
 ];
+
+export const ICEBREAKERS = ICEBREAKER_DECK.flatMap((c) => c.items.map((i) => i.text));
 
 export const QUESTION_CARDS = [
   'Son yediğin yemek neydi ve şimdi aklına gelince ne hissediyorsun?',
@@ -23,12 +25,5 @@ export const ACTION_DICE = [
   'Karakterin bir yabancıya ne alacağını söylesin.',
   'Karşındakinden bir itiraf iste, sen önce bir itiraf yap.'
 ];
-
-// Simulator reply pools keyed by mood, simple and absurd.
-export const BOT_REPLIES = {
-  greet: ['Selam! Sonunda biri çıktı.', 'Merhaba, sen de mi yalnızsın bu gece?', 'Hey! Hadi iyi bir hikaye anlatalım.'],
-  generic: ['Hmm, bunu hiç düşünmemiştim...', 'Haha, bu çok garip ama seviyorum.', 'Bence bunun arkasında bir hikaye var.', 'Bunu sana sonra anlatırım, şimdi sıra sende.', 'Ciddi misin? Bence biraz abartıyorsun.', 'Tamam, sen kazandın bu turu.'],
-  question: ['Bir sır için ne kadar para verirsin?', 'Sen hiç bir kedi gibi davrandın mı?', 'Sence insanlar gerçekten kim oldukları ile mi tanışıyor?']
-};
 
 export const REPORT_NOTE = 'Şikayetin alındı. Bu eşleşme sonlandırılacak.';
