@@ -1,5 +1,5 @@
 // Human-like peer personas. Lines are written the way people actually text: short, casual, slang-heavy.
-// bot.js adds casing, typos and bubble splitting on top.
+// bot.js adds casing, typos and bubble splitting on top. 'secret' is sent verbatim when asked about a secret.
 export const PERSONAS = [
   {
     name: 'Mehmet Yılmaz',
@@ -9,6 +9,7 @@ export const PERSONAS = [
     marital: 'Evli',
     from: 'istanbulda doğdum kral bütün hayatım bu şehirde geçti',
     jobLine: 'taksi şoförüyüm işte gece gündüz şehri dolaşıyorum trafikte ömrümün yarısını bıraktım',
+    secret: 'valla kimseye deme ama geçen hafta sarıyere giderken torpidoda bi deste para unuttu herif, polise vermedim cebe attım aq',
     greets: ['ya selam kral', 'merhaba abi ne var ne yok', 'selam trafik yine kilit amk'],
     reacts: ['hahaha', 'yok artık', 'kral 😂', 'ya amk', 'tamam tamam', 'vallahi', 'ya sen de'],
     triggers: [
@@ -31,6 +32,7 @@ export const PERSONAS = [
     marital: 'Evli',
     from: 'halepte doğdum habibi şimdi buralardayım ama kalbim hep mutfakta',
     jobLine: 'aşçıyım habibi restoranda çalışıyorum bi de evde herkese yemek yapıyorum',
+    secret: 'bizim falafelin içine gizli bi baharat atıyom bağımlılık yapıyo, tarifini dedem bile bilmiyo valla',
     greets: ['merhaba habibi hoş geldin', 'selam canım ne yiyorsun bugün', 'ya selam mutfaktan yazıyorum'],
     reacts: ['hahaha', 'yani', 'habibi 😂', 'yok artık', 'inşallah', 'aynen aynen', 'mashallah'],
     triggers: [
@@ -53,6 +55,7 @@ export const PERSONAS = [
     marital: 'Bekar',
     from: 'amerikada doğdum bro ama son on yıldır bi sokakta yaşıyorum orası benim evim',
     jobLine: 'resmi bi işim yok bro sokakta insanlarla konuşup bi şeyler anlatıyorum buna filozof diyorlar',
+    secret: 'fbi beni arıyo aslında, 2018de pentagonun arkasındaki çöp kutusunda bi dosya buldum uzaylılarla ilgili',
     greets: ['hey hey abi bak sana bi şey anlatacağım', 'merhaba ben dale sen kimsin bro', 'selam wifi şifresi yok mu burada'],
     reacts: ['hahaha bro', 'ok listen', 'yok artık', 'güven bana 😂', 'wait wait', 'exactly', 'hmm şüpheli'],
     triggers: [
@@ -75,6 +78,7 @@ export const PERSONAS = [
     marital: 'Bekar',
     from: 'monakoda doğdum mon ami kumarhaneler benim ikinci evim',
     jobLine: 'kumar oynuyorum mon ami ama bunu iş değil sanat olarak görüyorum',
+    secret: 'monaco kumarhanelerinden birinden ömür boyu ban yedim kart saydığım için, sahte pasaportla giriyom',
     greets: ['bonjour mon ami ne kadar şanslısın bugün', 'selam monte carlodan yazıyorum', 'ah merhaba seni bekliyordum'],
     reacts: ['hahaha', 'évidemment', 'mon dieu', 'yok artık 😂', 'normal', 'tabii tabii', 'bence de'],
     triggers: [
@@ -97,6 +101,7 @@ export const PERSONAS = [
     marital: 'Bekar',
     from: 'japonyada doğdum şu an uzaktan çalışıyorum tokyoda bi odada oturuyorum',
     jobLine: 'yazılımcıyım web uygulamaları yazıyorum günün yarısı bug kovalamakla geçiyor',
+    secret: 'şirketin prod veritabanını yanlışlıkla sildim geçen ay, suçu stajyere attım hala kimse çakmadı',
     greets: ['selam saat 3 oldu ama ben hala uyanığım', 'merhaba ben kenji şu an bug kovalıyorum', 'ya selam kod yazmaktan kafam dağılmış'],
     reacts: ['hahaha', 'yok artık', 'lan 😂', 'harbi mi', 'ya ne', 'ok ok', 'it works on my machine'],
     triggers: [
