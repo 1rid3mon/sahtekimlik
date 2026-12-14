@@ -1,5 +1,5 @@
-// Peer bot: classifies the user's message (greeting, question about bio, compliment, insult, icebreaker answer,
-// generic statement), replies in character, references the user's words, and falls back gracefully.
+// Peer bot: classifies the user's message, replies in character, then rewrites the reply into casual texting style
+// (mostly lowercase, dropped punctuation, slang, occasional typos, split into several bubbles).
 import { PERSONAS } from './personas.js';
 import { ICEBREAKER_DECK } from './data/prompts.js';
 
@@ -9,10 +9,10 @@ export function pickPersona() {
   return PERSONAS[Math.floor(Math.random() * PERSONAS.length)];
 }
 
-// 2 to 4 seconds, longer for longer messages.
+// 1.6 to 3.8 seconds, longer for longer messages.
 export function typingDelay(text) {
-  const base = 1800 + text.length * 45 + Math.random() * 500;
-  return Math.min(4000, Math.max(2000, base));
+  const base = 1500 + text.length * 40 + Math.random() * 600;
+  return Math.min(3800, Math.max(1600, base));
 }
 
 // Map an icebreaker question text to its topic id.
@@ -24,6 +24,82 @@ const ICEBREAKER_TOPIC = new Map(
 function quote(text) {
   const words = text.trim().split(/\s+/).slice(0, 4).join(' ');
   return words.length > 28 ? words.slice(0, 28) + '…' : words;
+}
+
+// ---- Texting humanizer ----
+// Turkish-aware case mapping (I -> ı, İ -> i) so dotted and dotless letters survive.
+function trLower(s) {
+  return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+}
+
+function trUpper(s) {
+  return s.replace(/i/g, 'İ').replace(/ı/g, 'I').toUpperCase();
+}
+
+// Informal spellings used by people texting on a phone.
+const SLANG = [
+  [/yapıyorsun/g, 'yapıyon'],
+  [/napıyorsun/g, 'napıyon'],
+  [/geliyorum/g, 'geliyom'],
+  [/takılıyorum/g, 'takılıyom'],
+  [/biliyorum/g, 'biliyom'],
+  [/bilmiyorum/g, 'bilmiyom'],
+  [/bir şey/g, 'bişi'],
+  [/bişey/g, 'bişi'],
+  [/ne oldu/g, 'noldu'],
+  [/gerçekten/g, 'harbi'],
+  [/ne yapıyon/g, 'ne yapıyon'],
+  [/ne yapıyorsun/g, 'ne yapıyon']
+];
+
+const LETTERS_ONLY = /^[a-zçğıöşü]+$/i;
+
+// Occasionally swap two adjacent letters or drop one, like a fast thumb on a phone keyboard.
+function typo(word) {
+  if (word.length < 4 || !LETTERS_ONLY.test(word) || Math.random() > 0.14) return word;
+  const i = 1 + Math.floor(Math.random() * (word.length - 2));
+  if (Math.random() < 0.6) return word.slice(0, i) + word[i + 1] + word[i] + word.slice(i + 2);
+  return word.slice(0, i) + word.slice(i + 1);
+}
+
+function humanize(raw) {
+  let s = raw.replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+
+  // Casing: usually all lowercase, sometimes a capital first letter, rarely ALL CAPS on excitement.
+  const r = Math.random();
+  if (r < 0.07 && s.length < 60) {
+    s = trUpper(s);
+  } else if (r < 0.2) {
+    s = trLower(s);
+    s = s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+  } else {
+    s = trLower(s);
+  }
+
+  // Punctuation: usually no trailing dot, often no commas, quotes mostly gone, question marks sometimes doubled.
+  if (Math.random() < 0.8) s = s.replace(/\.+$/, '');
+  if (Math.random() < 0.7) s = s.replace(/,/g, '');
+  if (Math.random() < 0.6) s = s.replace(/["“”]/g, '');
+  if (s.endsWith('?') && Math.random() < 0.35) s = s.replace(/\?$/, '??');
+
+  // Informal spellings (applied on lowercase text).
+  if (Math.random() < 0.7) {
+    const low = trLower(s);
+    s = SLANG.reduce((acc, [re, to]) => acc.replace(re, to), low);
+  }
+
+  // Typos on some words.
+  s = s.split(' ').map(typo).join(' ');
+
+  return s;
+}
+
+// Split a reply into several bubbles at sentence ends, about half the time.
+function splitBubbles(text) {
+  const parts = text.split(/(?<=[.!?])\s+/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2 || Math.random() < 0.5) return [text];
+  return parts;
 }
 
 const RX = {
@@ -47,18 +123,16 @@ const RX = {
   question: /\?$/
 };
 
-// Answer in character to a question about the persona's bio. Returns null if the message is not such a question.
 function bioAnswer(persona, t) {
-  if (RX.who.test(t)) return `Ben ${persona.name}, ${persona.profession.toLowerCase()} olarak çalışıyorum. Sen kimsin peki?`;
+  if (RX.who.test(t)) return `ben ${persona.name}, ${persona.profession.toLowerCase()} olarak çalışıyorum. sen kimsin peki`;
   if (RX.where.test(t)) return persona.from;
   if (RX.doing.test(t)) return persona.jobLine;
-  if (RX.job.test(t)) return `Mesleğim ${persona.profession.toLowerCase()}. ${persona.jobLine}`;
-  if (RX.age.test(t)) return `${persona.age} yaşındayım. Sen kaç yaşındasın?`;
-  if (RX.marital.test(t)) return `Durumum: ${persona.marital.toLowerCase()}. Sen nasılsın bu konuda?`;
+  if (RX.job.test(t)) return `mesleğim ${persona.profession.toLowerCase()}. ${persona.jobLine}`;
+  if (RX.age.test(t)) return `${persona.age} yaşındayım. sen kaç yaşındasın`;
+  if (RX.marital.test(t)) return `durumum: ${persona.marital.toLowerCase()}. sen nasılsın bu konuda`;
   return null;
 }
 
-// Answer a specific icebreaker in character, using the persona's trait for that topic.
 function icebreakerAnswer(persona, topicId) {
   return persona.traits?.[topicId] || null;
 }
@@ -97,93 +171,84 @@ export function createBot(persona, onMessage, onTyping) {
     later(() => {
       onTyping(false);
       onMessage(item.text);
-      // Small pause between consecutive messages, like a person hitting send and continuing.
-      later(next, 300 + Math.random() * 600);
+      // Short pause between bubbles, like a person hitting send and continuing.
+      later(next, 250 + Math.random() * 500);
     }, item.delay ?? typingDelay(item.text));
   }
 
   function enqueue(text, delay) {
+    if (!text) return;
     queue.push({ text, delay });
     if (!busy) next();
   }
 
-  // Build the reply for a user message. Returns an array of reply strings (1 or 2 messages).
+  // Build the raw in-character reply for a user message. Returns an array of strings.
   function buildReplies(userText) {
     const raw = userText.trim();
     const t = raw.toLowerCase();
     turns += 1;
 
-    // 1. Icebreaker card sent by the user: answer that specific question.
     const topic = ICEBREAKER_TOPIC.get(raw);
     if (topic) {
       const ans = icebreakerAnswer(persona, topic);
       if (ans) return [ans, pickUnused(persona.reacts)];
     }
 
-    // 2. Direct questions about the persona's bio.
     const bio = bioAnswer(persona, t);
     if (bio) return [bio];
 
-    // 3. Insults.
     if (RX.insult.test(t)) {
       return [pick([
-        `Ya ${quote(raw)} dedin, sert ama anlıyorum. Biraz yumuşayalım mı?`,
-        `Hmm, ${quote(raw)} demen canımı sıktı biraz. Yine de konuşmaya devam edelim mi?`
+        `ya ${quote(raw)} dedin, sert ama anlıyorum. biraz yumuşayalım mı`,
+        `hmm ${quote(raw)} demen canımı sıktı biraz. yine de konuşmaya devam edelim mi`
       ])];
     }
 
-    // 4. Compliments.
     if (RX.compliment.test(t)) {
       return [pick([
-        `Teşekkürler, sen de fena değilsin gibi. ${quote(raw)} dediğin için sağol.`,
-        'Öyle mi, çok sevindim. Sen de ilginç birisin galiba.'
+        `teşekkürler sen de fena değilsin gibi. ${quote(raw)} dediğin için sağol`,
+        'öyle mi çok sevindim. sen de ilginç birisin galiba'
       ])];
     }
 
-    // 5. Greetings and how-are-you.
     if (RX.howAreYou.test(t)) {
       return [pick([
-        'İyiyim kral, sen nasılsın? Bugün ne yaptın?',
-        'Fena değil, sen nasılsın? Anlat bakalım.'
+        'iyiyim kral sen nasılsın bugün ne yaptın',
+        'fena değil sen nasılsın anlat bakalım'
       ])];
     }
     if (RX.greet.test(t) && turns <= 2) {
-      return [pick(['Selam, hoş geldin. Ne var ne yok?', 'Merhaba! Hadi biraz tanışalım.'])];
+      return [pick(['selam hoş geldin ne var ne yok', 'merhaba hadi biraz tanışalım'])];
     }
 
-    // 6. Thanks, goodbye, laughter, yes/no.
-    if (RX.thanks.test(t)) return [pick(['Rica ederim, önemli değil.', 'Ne demek, bir şey değil.'])];
-    if (RX.bye.test(t)) return [pick(['Tamam, görüşürüz o zaman. Kendine iyi bak.', 'Hoşça kal, dikkatli ol.'])];
-    if (RX.laugh.test(t)) return [pick(['Hahaha, güldürdün beni.', 'Ya gerçekten komik bir şeydi, 😂'])];
-    if (RX.yes.test(t)) return [pick([`Güzel, ${quote(raw)} dediğine göre devam edelim.`, 'Tamam, o zaman anlat bakalım.'])];
-    if (RX.no.test(t)) return [pick(['Peki, sorun değil. Başka bir şey soralım mı?', 'Anladım, o zaman başka konuya geçelim.'])];
+    if (RX.thanks.test(t)) return [pick(['rica ederim önemli değil', 'ne demek bi şey değil'])];
+    if (RX.bye.test(t)) return [pick(['tamam görüşürüz o zaman kendine iyi bak', 'hoşça kal dikkatli ol'])];
+    if (RX.laugh.test(t)) return [pick(['hahaha güldürdün beni', 'ya gerçekten komik bi şeydi 😂'])];
+    if (RX.yes.test(t)) return [pick([`güzel ${quote(raw)} dediğine göre devam edelim`, 'tamam o zaman anlat bakalım'])];
+    if (RX.no.test(t)) return [pick(['peki sorun değil başka bi şey soralım mı', 'anladım o zaman başka konuya geçelim'])];
 
-    // 7. Topic triggers from the persona's own lists.
     for (const [re, lines] of persona.triggers) {
       if (re.test(t)) return [pick(lines)];
     }
 
-    // 8. Food and music keyword fallbacks.
-    if (RX.food.test(t)) return ['Yemek lafı açıldı, karnım guruldadı şimdi. Sen ne yemeyi seversin?'];
-    if (RX.music.test(t)) return ['Müzik iyi şey. Sen ne dinliyorsun genelde?'];
+    if (RX.food.test(t)) return ['yemek lafı açıldı karnım guruldadı şimdi. sen ne yemeyi seversin'];
+    if (RX.music.test(t)) return ['müzik iyi şey. sen ne dinliyorsun genelde'];
 
-    // 9. Questions the bot cannot map to a bio answer: react to the question itself.
     if (RX.question.test(raw)) {
       return [pick([
-        `Hmm, "${quote(raw)}" diye sordun ya, bunu tam bilemedim. Sen ne düşünüyorsun?`,
-        'İyi soru ama açıkçası emin değilim. Senin cevabın ne?'
+        `hmm "${quote(raw)}" diye sordun ya bunu tam bilemedim. sen ne düşünüyorsun`,
+        'iyi soru ama açıkçası emin değilim. senin cevabın ne'
       ])];
     }
 
-    // 10. Generic fallback that references the user's words.
     if (raw.length < 6) {
-      return [pick([`"${raw}" mı? Biraz daha anlatır mısın?`, 'Tam anlamadım, biraz daha açar mısın?'])];
+      return [pick([`"${raw}" mı biraz daha anlatır mısın`, 'tam anlamadım biraz daha açar mısın'])];
     }
     return [
       pick([
-        `"${quote(raw)}" ilginç, devam et anlat.`,
-        `${quote(raw)} dedin ya, bunu biraz açabilir misin?`,
-        `Hmm, ${quote(raw)}. Peki sence neden öyle?`
+        `"${quote(raw)}" ilginç devam et anlat`,
+        `${quote(raw)} dedin ya bunu biraz açabilir misin`,
+        `hmm ${quote(raw)}. peki sence neden öyle`
       ]),
       ...(Math.random() < 0.4 ? [pick(persona.reacts)] : [])
     ];
@@ -191,11 +256,14 @@ export function createBot(persona, onMessage, onTyping) {
 
   return {
     greet() {
-      enqueue(pickUnused(persona.greets), 1400 + Math.random() * 800);
+      enqueue(humanize(pickUnused(persona.greets)), 1400 + Math.random() * 800);
     },
     respondTo(userText) {
-      const replies = buildReplies(userText);
-      replies.forEach((text, i) => enqueue(text, i === 0 ? undefined : 1500 + Math.random() * 500));
+      const bubbles = buildReplies(userText)
+        .flatMap(splitBubbles)
+        .map(humanize)
+        .filter(Boolean);
+      bubbles.forEach((text, i) => enqueue(text, i === 0 ? undefined : 900 + Math.random() * 700));
     },
     stop() {
       timers.forEach(clearTimeout);
