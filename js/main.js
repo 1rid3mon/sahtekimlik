@@ -1,4 +1,4 @@
-// App entry: screen routing, matchmaking flow, chat wiring, icebreaker drawer and exit.
+// App entry: screen routing, matchmaking flow, chat wiring, icebreaker drawer, own identity card and exit.
 import { getPremade, randomCharacter, fromForm, renderCharacterCards } from './characters.js';
 import { startRadar, playPing } from './radar.js';
 import { createBot, pickPersona } from './bot.js';
@@ -27,6 +27,18 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.add('hidden'), 2200);
 }
 
+// The player's own persona card: shown at match start and reopenable from the chat header.
+function renderIdentity(c) {
+  $('my-flag').textContent = c.flag;
+  $('my-name').textContent = c.name;
+  $('my-sub').textContent = `${c.profession} · ${c.age} yaş · ${c.marital}`;
+  $('my-story').textContent = c.backstory || 'Geçmişini sen uydur.';
+}
+
+function showIdentity(on) {
+  $('identity-modal').classList.toggle('hidden', !on);
+}
+
 function startMatch(character) {
   me = character;
   show('screen-radar');
@@ -47,14 +59,16 @@ function openChat() {
   show('screen-chat');
   clearChat();
   renderPeerHeader(peer);
+  renderIdentity(me);
   bot = createBot(
     peer,
     (text) => appendMessage(text, 'peer'),
     (on) => showTyping(on)
   );
   renderIcebreakers(sendMessage);
+  // Show the player's own character first; the peer's greeting comes after the card is dismissed.
+  showIdentity(true);
   setTimeout(() => bot.greet(), 600);
-  // One temporary prompt card at the start; the user can dismiss it or open the drawer.
   setTimeout(() => appendPromptCard('Buz kırıcı', ICEBREAKERS[Math.floor(Math.random() * ICEBREAKERS.length)]), 900);
 }
 
@@ -80,6 +94,7 @@ function leaveChat() {
   peer = null;
   me = null;
   clearChat();
+  showIdentity(false);
   $('input').value = '';
   show('screen-select');
   toast('Sohbetten çıkıldı');
@@ -126,6 +141,8 @@ function init() {
   $('ice-close').addEventListener('click', closeIcebreakers);
   $('btn-next').addEventListener('click', nextMatch);
   $('btn-exit').addEventListener('click', leaveChat);
+  $('btn-identity').addEventListener('click', () => { if (me) { renderIdentity(me); showIdentity(true); } });
+  $('btn-identity-close').addEventListener('click', () => showIdentity(false));
   $('btn-report').addEventListener('click', () => {
     if (!bot) return;
     bot.stop();
@@ -134,7 +151,7 @@ function init() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeIcebreakers();
+    if (e.key === 'Escape') { closeIcebreakers(); showIdentity(false); }
   });
 
   show('screen-select');
