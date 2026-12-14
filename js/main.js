@@ -1,9 +1,12 @@
-// App entry: screen routing, matchmaking flow, chat wiring.
+// App entry: screen routing, matchmaking flow, chat wiring, icebreaker drawer and exit.
 import { getPremade, randomCharacter, fromForm, renderCharacterCards } from './characters.js';
 import { startRadar, playPing } from './radar.js';
 import { createBot, pickPersona } from './bot.js';
-import { renderPeerHeader, appendMessage, appendSystemCard, showTyping, clearChat, renderIcebreakers, setCardsBar, rollDice } from './chat.js';
-import { REPORT_NOTE } from './data/prompts.js';
+import {
+  renderPeerHeader, appendMessage, appendSystemCard, appendPromptCard, showTyping, clearChat,
+  renderIcebreakers, closeIcebreakers, toggleIcebreakers, rollDice
+} from './chat.js';
+import { REPORT_NOTE, ICEBREAKERS } from './data/prompts.js';
 import { startOnlineCounter } from './online.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,29 +52,37 @@ function openChat() {
     (text) => appendMessage(text, 'peer'),
     (on) => showTyping(on)
   );
-  renderIcebreakers(useCard);
+  renderIcebreakers(sendMessage);
   setTimeout(() => bot.greet(), 600);
-  setCardsBar(useCard);
-}
-
-function useCard(text) {
-  $('input').value = text;
-  $('input').focus();
+  // One temporary prompt card at the start; the user can dismiss it or open the drawer.
+  setTimeout(() => appendPromptCard('Buz kırıcı', ICEBREAKERS[Math.floor(Math.random() * ICEBREAKERS.length)]), 900);
 }
 
 function sendMessage(text) {
-  const clean = text.trim();
+  const clean = (text || '').trim();
   if (!clean || !bot) return;
+  closeIcebreakers();
   appendMessage(clean, 'me');
   $('input').value = '';
   bot.respondTo(clean);
-  setCardsBar(useCard);
 }
 
 function nextMatch() {
   if (bot) bot.stop();
   toast('Yeni eşleşme aranıyor...');
   startMatch(me);
+}
+
+// Leave the chat entirely: stop the bot, clear state, go back to the character lobby.
+function leaveChat() {
+  if (bot) bot.stop();
+  bot = null;
+  peer = null;
+  me = null;
+  clearChat();
+  $('input').value = '';
+  show('screen-select');
+  toast('Sohbetten çıkıldı');
 }
 
 function init() {
@@ -110,12 +121,20 @@ function init() {
     $('input').value = rollDice();
     $('input').focus();
   });
+  $('btn-ice').addEventListener('click', toggleIcebreakers);
+  $('ice-backdrop').addEventListener('click', closeIcebreakers);
+  $('ice-close').addEventListener('click', closeIcebreakers);
   $('btn-next').addEventListener('click', nextMatch);
+  $('btn-exit').addEventListener('click', leaveChat);
   $('btn-report').addEventListener('click', () => {
     if (!bot) return;
     bot.stop();
     appendSystemCard('Şikayet', REPORT_NOTE);
     setTimeout(nextMatch, 1400);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeIcebreakers();
   });
 
   show('screen-select');

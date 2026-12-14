@@ -1,15 +1,16 @@
-// Chat view: renders messages, icebreaker cards, question/action cards and the composer.
-import { ICEBREAKERS, QUESTION_CARDS, ACTION_DICE } from './data/prompts.js';
+// Chat view: renders messages, the icebreaker drawer, typing indicator and the composer helpers.
+import { ICEBREAKER_DECK, ACTION_DICE } from './data/prompts.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const $ = (id) => document.getElementById(id);
 
 export function renderPeerHeader(peer) {
-  document.getElementById('peer-flag').textContent = peer.flag;
-  document.getElementById('peer-name').textContent = peer.name;
-  document.getElementById('peer-profession').textContent = peer.profession;
-  document.getElementById('peer-age').textContent = `${peer.age} yaş`;
-  document.getElementById('peer-marital').textContent = peer.marital;
-  document.getElementById('peer-status').textContent = 'çevrimiçi';
+  $('peer-flag').textContent = peer.flag;
+  $('peer-name').textContent = peer.name;
+  $('peer-profession').textContent = peer.profession;
+  $('peer-age').textContent = `${peer.age} yaş`;
+  $('peer-marital').textContent = peer.marital;
+  $('peer-status').textContent = 'çevrimiçi';
 }
 
 export function appendMessage(text, from) {
@@ -26,15 +27,27 @@ export function appendMessage(text, from) {
 export function appendSystemCard(title, body) {
   const card = document.createElement('div');
   card.className = 'fade-in mx-auto max-w-md rounded-2xl border border-mint/30 bg-mint/5 p-4 text-center space-y-1';
-  card.innerHTML = `<p class="text-xs uppercase tracking-wider text-mint"></p><p class="font-semibold"></p>`;
+  card.innerHTML = '<p class="text-xs uppercase tracking-wider text-mint"></p><p class="font-semibold"></p>';
   card.querySelector('p').textContent = title;
   card.querySelectorAll('p')[1].textContent = body;
   messages().appendChild(card);
   scrollDown();
 }
 
+// Temporary, dismissable prompt card shown in the chat flow (not a sticky header).
+export function appendPromptCard(title, body) {
+  const card = document.createElement('div');
+  card.className = 'fade-in mx-auto max-w-md rounded-2xl border border-mint/30 bg-mint/5 p-4 text-center space-y-1 relative';
+  card.innerHTML = '<button type="button" aria-label="Kapat" class="absolute top-2 right-3 text-zinc-500 hover:text-zinc-100">✕</button><p class="text-xs uppercase tracking-wider text-mint"></p><p class="font-semibold"></p>';
+  card.querySelector('p').textContent = title;
+  card.querySelectorAll('p')[1].textContent = body;
+  card.querySelector('button').addEventListener('click', () => card.remove());
+  messages().appendChild(card);
+  scrollDown();
+}
+
 export function showTyping(on) {
-  let el = document.getElementById('typing');
+  let el = $('typing');
   if (on && !el) {
     el = document.createElement('div');
     el.id = 'typing';
@@ -49,33 +62,51 @@ export function showTyping(on) {
 
 export function clearChat() {
   messages().innerHTML = '';
-  document.getElementById('cards-bar').innerHTML = '';
+  closeIcebreakers();
 }
 
+// Icebreaker drawer: a bottom sheet with 4 categorized questions. Tapping one sends it into the chat.
 export function renderIcebreakers(onUse) {
-  appendSystemCard('Buz kırıcı', pick(ICEBREAKERS));
-  const bar = document.getElementById('cards-bar');
-  bar.innerHTML = '';
-  ICEBREAKERS.slice(0, 3).forEach((q) => bar.appendChild(chip(q, onUse)));
+  const list = $('ice-list');
+  list.innerHTML = '';
+  ICEBREAKER_DECK.forEach((group) => {
+    const head = document.createElement('p');
+    head.className = 'text-xs uppercase tracking-wider text-zinc-500 pt-2';
+    head.textContent = group.cat;
+    list.appendChild(head);
+    group.items.forEach((item) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'w-full text-left rounded-xl border border-edge bg-ink hover:border-neon px-4 py-3 text-sm transition';
+      b.textContent = item.text;
+      b.addEventListener('click', () => onUse(item.text));
+      list.appendChild(b);
+    });
+  });
 }
 
-export function setCardsBar(onUse) {
-  const bar = document.getElementById('cards-bar');
-  bar.innerHTML = '';
-  bar.appendChild(chip(pick(QUESTION_CARDS), onUse, 'Soru kartı'));
+export function openIcebreakers() {
+  $('ice-drawer').classList.remove('translate-y-full');
+  $('ice-backdrop').classList.remove('hidden');
+  $('btn-ice').setAttribute('aria-expanded', 'true');
+}
+
+export function closeIcebreakers() {
+  const drawer = $('ice-drawer');
+  if (!drawer) return;
+  drawer.classList.add('translate-y-full');
+  $('ice-backdrop').classList.add('hidden');
+  $('btn-ice').setAttribute('aria-expanded', 'false');
+}
+
+export function toggleIcebreakers() {
+  if ($('ice-drawer').classList.contains('translate-y-full')) openIcebreakers();
+  else closeIcebreakers();
 }
 
 export function rollDice() {
   return pick(ACTION_DICE);
 }
 
-function chip(text, onUse, label = '') {
-  const b = document.createElement('button');
-  b.className = 'shrink-0 max-w-xs text-left text-sm rounded-xl border border-edge bg-panel hover:border-neon px-3 py-2';
-  b.textContent = (label ? label + ': ' : '') + text;
-  b.addEventListener('click', () => onUse(text));
-  return b;
-}
-
-function messages() { return document.getElementById('messages'); }
+function messages() { return $('messages'); }
 function scrollDown() { const m = messages(); m.scrollTop = m.scrollHeight; }
