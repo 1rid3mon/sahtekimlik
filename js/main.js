@@ -27,6 +27,19 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.add('hidden'), 2200);
 }
 
+// Matchmaking requires the user agreement to be accepted first.
+function termsAccepted() {
+  if ($('accept-terms').checked) return true;
+  toast('Önce Kullanıcı Sözleşmesi\'ni kabul etmelisin');
+  $('accept-terms').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('terms-hint').classList.replace('text-zinc-500', 'text-amber-300');
+  return false;
+}
+
+function showTerms(on) {
+  $('terms-modal').classList.toggle('hidden', !on);
+}
+
 // The player's own persona card: shown at match start and reopenable from the chat header.
 function renderIdentity(c) {
   $('my-flag').textContent = c.flag;
@@ -40,6 +53,7 @@ function showIdentity(on) {
 }
 
 function startMatch(character) {
+  if (!termsAccepted()) return;
   me = character;
   show('screen-radar');
   $('radar-status').textContent = 'Eşleşme aranıyor...';
@@ -104,8 +118,22 @@ function init() {
   startOnlineCounter();
   renderCharacterCards($('character-grid'), getPremade(), (c) => startMatch(c));
 
+  $('accept-terms').addEventListener('change', (e) => {
+    if (e.target.checked) $('terms-hint').classList.replace('text-amber-300', 'text-zinc-500');
+  });
+  $('btn-terms').addEventListener('click', () => showTerms(true));
+  $('btn-terms-close').addEventListener('click', () => showTerms(false));
+  $('btn-terms-accept').addEventListener('click', () => {
+    $('accept-terms').checked = true;
+    $('terms-hint').classList.replace('text-amber-300', 'text-zinc-500');
+    showTerms(false);
+  });
+
   $('btn-random').addEventListener('click', () => startMatch(randomCharacter()));
-  $('btn-create-toggle').addEventListener('click', () => $('custom-form').classList.toggle('hidden'));
+  $('btn-create-toggle').addEventListener('click', () => {
+    if (!termsAccepted()) return;
+    $('custom-form').classList.toggle('hidden');
+  });
   $('btn-random-fill').addEventListener('click', () => {
     const c = randomCharacter();
     const f = $('custom-form');
@@ -151,7 +179,7 @@ function init() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeIcebreakers(); showIdentity(false); }
+    if (e.key === 'Escape') { closeIcebreakers(); showIdentity(false); showTerms(false); }
   });
 
   show('screen-select');
